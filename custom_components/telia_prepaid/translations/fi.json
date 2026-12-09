@@ -21,6 +21,7 @@
       "invalid_auth": "Kirjautuminen epäonnistui – tarkista tunnus ja salasana.",
       "cannot_connect": "Telian palveluun ei saatu yhteyttä.",
       "cannot_parse": "Kirjautumis- tai tilisivua ei tunnistettu. Haetut sivut tallennettiin kansioon /config/{debug_dir}.",
+      "maintenance": "Telian Prepaid-palvelussa on huoltokatko tai häiriö. Yritä myöhemmin uudelleen.",
       "unknown": "Odottamaton virhe, katso lokit."
     },
     "abort": {

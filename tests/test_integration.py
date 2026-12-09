@@ -1,4 +1,6 @@
 """Testit paikallista Telia-jäljitelmää vasten (tests/mock_server.py, käynnistyy fixturessa)."""
+from unittest.mock import patch
+
 import aiohttp
 import pytest
 from homeassistant import config_entries
@@ -106,6 +108,33 @@ async def test_temporary_errors_do_not_ask_password(hass, fault):
     assert coordinator.last_exception.retry_after == 30 * 60  # seuraava yritys 30 min, ei 6 h
     await coordinator.async_refresh()
     assert coordinator.last_update_success
+
+
+async def test_maintenance_waits_until_estimated_end(hass, freezer):
+    """Huoltokatko: ei salasanakyselyä eikä vianetsintäsivuja, uusi yritys huollon jälkeen."""
+    freezer.move_to("2026-12-09 20:00:00+00:00")  # 22.00 Suomessa
+    entry = await _setup_entry(hass)
+    coordinator = entry.runtime_data
+    mock_server.FAULTS["maintenance"] = 1
+    with patch("custom_components.telia_prepaid.coordinator._write_debug_pages") as write_pages:
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+    write_pages.assert_not_called()
+    assert not coordinator.last_update_success
+    assert "huoltokatko" in str(coordinator.last_exception)
+    assert "10.12.2026 klo 08.00" in str(coordinator.last_exception)
+    # 10 h huollon arvioituun päättymiseen + 5 min, vaikka päivitysväli on 6 h
+    assert coordinator.last_exception.retry_after == 10 * 3600 + 300
+    assert _reauth_flows(hass) == []
+
+
+async def test_flow_reports_maintenance(hass):
+    mock_server.FAULTS["maintenance"] = 1
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"username": mock_server.USER, "password": mock_server.PASSWORD}
+    )
+    assert result["errors"] == {"base": "maintenance"}
 
 
 async def test_single_rejected_login_is_retried(hass):

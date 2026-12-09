@@ -31,6 +31,7 @@ from .api import (
     TeliaPrepaidAuthError,
     TeliaPrepaidClient,
     TeliaPrepaidError,
+    TeliaPrepaidMaintenanceError,
     TeliaPrepaidParseError,
 )
 from .const import (
@@ -65,6 +66,9 @@ async def _validate(hass: HomeAssistant, username: str, password: str) -> dict[s
         await client.async_validate()
     except TeliaPrepaidAuthError:
         return {"base": "invalid_auth"}
+    except TeliaPrepaidMaintenanceError as err:
+        _LOGGER.warning("Telia Prepaid: %s", err)
+        return {"base": "maintenance"}
     except TeliaPrepaidParseError as err:
         _LOGGER.warning("Telia Prepaid: sivua ei tunnistettu: %s", err)
         await hass.async_add_executor_job(
