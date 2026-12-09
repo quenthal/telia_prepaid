@@ -21,6 +21,7 @@
       "invalid_auth": "Invalid username or password.",
       "cannot_connect": "Could not connect to Telia.",
       "cannot_parse": "The page structure was not recognized. Fetched pages were saved to /config/{debug_dir}.",
+      "maintenance": "Telia Prepaid is under maintenance or has an outage. Please try again later.",
       "unknown": "Unexpected error, see logs."
     },
     "abort": {

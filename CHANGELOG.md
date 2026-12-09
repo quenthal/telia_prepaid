@@ -3,6 +3,15 @@
 Versiot ovat muotoa `VVVV.KK.N`: julkaisuvuosi, -kuukausi ja kuukauden julkaisun
 järjestysnumero (esim. 2026.10.1 = lokakuun 2026 ensimmäinen julkaisu).
 
+## 2026.12.1
+
+- Telian huoltokatko tunnistetaan: kun Prepaid-palvelu ohjaa häiriötiedotteeseen, lokiin tulee
+  selkeä viesti (esim. "Telian huoltokatko tai häiriö: Huoltotyö Prepaid-palveluissa, arvioitu
+  päättyminen 10.12.2026 klo 08.00") eikä jäsennysvirhettä. Vianetsintäsivuja ei tallenneta,
+  ja haku yritetään uudelleen vasta, kun huollon arvioidaan päättyneen (enintään vuorokausi).
+- Asetusvirta kertoo huoltokatkosta omalla virheilmoituksellaan.
+- Vianetsintätiedostoista peitetään myös Telia Tilin käyttäjätunniste (userId).
+
 ## 2026.10.1
 
 - Siirrytty kalenteriversiointiin. Sisältö on sama kuin versiossa 1.1.1.

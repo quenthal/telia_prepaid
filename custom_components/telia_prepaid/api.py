@@ -27,6 +27,7 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone, tzinfo
 from typing import Any
+from html import unescape
 from urllib.parse import parse_qs, urlencode, urljoin, urlparse
 
 try:  # aiohttp on HA:ssa aina mukana; konsoliversio pärjää ilman
@@ -91,6 +92,16 @@ class TeliaPrepaidAuthError(TeliaPrepaidError):
 
 class TeliaPrepaidParseError(TeliaPrepaidError):
     """Palvelun vastausta ei tunnistettu."""
+
+
+class TeliaPrepaidMaintenanceError(TeliaPrepaidError):
+    """Telia ohjasi häiriötiedotteeseen (esim. huoltokatko Prepaid-palveluissa)."""
+
+    def __init__(self, title: str | None, ends_at: datetime | None) -> None:
+        self.title = title
+        self.ends_at = ends_at  # arvioitu päättyminen, UTC
+        end = f", arvioitu päättyminen {ends_at.astimezone(local_tz()):%d.%m.%Y klo %H.%M}" if ends_at else ""
+        super().__init__(f"Telian huoltokatko tai häiriö: {title or 'häiriötiedote'}{end}")
 
 
 class _StaleActionError(TeliaPrepaidParseError):
@@ -173,8 +184,24 @@ def mask_personal(text: str) -> str:
     text = re.sub(
         rf'(\\?"(?:{_PERSONAL_KEYS})\\?"\s*:\s*\\?")[^"\\]+', r"\1[peitetty]", text
     )
+    text = re.sub(r'(\\?"userId\\?"\s*:\s*)\d+', r"\1[peitetty]", text)
     text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "[sähköposti]", text)
     return re.sub(r"(?<![\w.])(?:\+?358|0)(?:4\d|50)\d{6,8}(?!\d)", "[numero]", text)
+
+
+def parse_maintenance_page(html_text: str) -> tuple[str | None, datetime | None]:
+    """Häiriötiedotteen otsikko ja arvioitu päättymisaika (UTC)."""
+    title = None
+    if m := re.search(r"<title>\s*(.*?)\s*</title>", html_text, re.S | re.I):
+        title = re.sub(r"^Häiriötiedote\s+\d{1,2}\.\d{1,2}\.\d{4}\s+", "", unescape(m.group(1))).strip()
+    text = unescape(re.sub(r"<[^>]+>", " ", html_text))
+    ends_at = None
+    if m := re.search(
+        r"Arvioitu päättymisaika:?\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s+(\d{1,2}):(\d{2})", text
+    ):
+        d, mo, y, h, mi = (int(x) for x in m.groups())
+        ends_at = datetime(y, mo, d, h, mi, tzinfo=local_tz()).astimezone(timezone.utc)
+    return title or None, ends_at
 
 
 def _to_float(value: Any) -> float | None:
@@ -432,6 +459,10 @@ class TeliaPrepaidClient:
             self.debug_pages[f"{self._step:02d}_{name}"] = mask(
                 f"<!-- {method} {url} -> {resp.status} {resp.url} -->\n{resp.text}"
             )
+        if "hairiotiedote" in urlparse(resp.url).path:
+            raise TeliaPrepaidMaintenanceError(*parse_maintenance_page(resp.text))
+        if resp.location and "hairiotiedote" in urlparse(resp.location).path:
+            raise TeliaPrepaidMaintenanceError(None, None)
         if resp.status >= 500:
             raise TeliaPrepaidError(f"Palvelinvirhe {resp.status} ({name})")
         return resp

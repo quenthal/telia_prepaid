@@ -29,7 +29,18 @@ FAULTS = {
     "session_429": 0,  # kirjautumisten rajoitus
     "token_fail": 0,  # koodin vaihto palauttaa success: false
     "subs_401": 0,  # liittymähaku palauttaa tilan 401
+    "maintenance": 0,  # prepaid-sivu ohjaa Telian häiriötiedotteeseen (huoltokatko)
 }
+
+# Rakenne kuten www.telia.fi/asiakastuki/hairiotiedote (lyhennetty)
+MAINTENANCE_HTML = """<!DOCTYPE html><html lang="fi"><head>
+<title>Häiriötiedote 09.12.2026 Huoltotyö Prepaid-palveluissa</title></head><body>
+<h1>Huoltotyö Prepaid-palveluissa</h1>
+<dl><dt>Häiriön alkamisaika:</dt><dd>09.12.2026 21:30:14</dd>
+<dt>Arvioitu alkamisaika:</dt><dd>09.12.2026 22:00:00</dd>
+<dt>Arvioitu päättymisaika:</dt><dd>10.12.2026 08:00:00</dd></dl>
+<p>Huoltotyön aikana ostetut datapalveluiden lisäpaketit aktivoituvat huoltotyön päätyttyä.</p>
+</body></html>"""
 
 
 def _fault(name: str) -> bool:
@@ -88,6 +99,8 @@ async def authorize(r):
 
 
 async def callback(r):
+    if _fault("maintenance"):
+        raise web.HTTPFound("/asiakastuki/hairiotiedote?id=CHG0000001")
     if "Next-Action" in r.headers:
         return await action(r)
     # Kuten oikea sivu: pelkkä selainkomponentti, tunniste haetaan palvelintoiminnolla
@@ -96,6 +109,10 @@ async def callback(r):
         "</script></head><body></body></html>",
         content_type="text/html",
     )
+
+
+async def maintenance(r):
+    return web.Response(text=MAINTENANCE_HTML, content_type="text/html")
 
 
 async def account(r):
@@ -155,6 +172,7 @@ def make_app() -> web.Application:
     app.router.add_route("*", "/auth/callback", callback)
     app.router.add_route("*", "/fi/account", account)
     app.router.add_get("/_next/static/chunks/{name:.+}", chunk)
+    app.router.add_get("/asiakastuki/hairiotiedote", maintenance)
     return app
 
 

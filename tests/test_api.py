@@ -39,6 +39,7 @@ def test_mask_hides_personal_data_but_keeps_balances():
     assert '"balanceInEuros":11.41' in masked
     assert "2027-10-16T21:00:00.000Z" in masked
     assert "42522967" in masked
+    assert "987654321" not in api.mask('{"lastStep":true,"userId":987654321}')
 
 
 def test_next_local_midnight():
@@ -52,3 +53,13 @@ def test_next_local_midnight():
     assert next_local_midnight(datetime(2026, 12, 1, 12, 0, tzinfo=utc)) == datetime(
         2026, 12, 1, 22, 0, 2, tzinfo=utc
     )
+
+
+def test_parse_maintenance_page():
+    from . import mock_server
+
+    title, ends_at = api.parse_maintenance_page(mock_server.MAINTENANCE_HTML)
+    assert title == "Huoltotyö Prepaid-palveluissa"
+    # 10.12.2026 klo 8.00 Suomen aikaa (talviaika +02)
+    assert ends_at == datetime(2026, 12, 10, 6, 0, tzinfo=timezone.utc)
+    assert api.parse_maintenance_page("<html>ei tietoja</html>") == (None, None)

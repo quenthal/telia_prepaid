@@ -88,7 +88,8 @@ päivämäärät näkyvät. Katso tiedostot silti läpi ennen kuin liität niit�
 
 Salasanaa kysytään uudelleen vain, jos Telia Tili hylkää tunnukset kahdesti peräkkäin.
 Telian hetkelliset häiriöt näkyvät sensoreissa tilana *ei saatavilla*, ja haku yritetään
-uudelleen 30 minuutin kuluttua.
+uudelleen 30 minuutin kuluttua. Jos Telia ilmoittaa huoltokatkosta (häiriötiedote), haku
+yritetään uudelleen vasta, kun huollon arvioidaan päättyneen.
 
 Saman voi kokeilla ilman Home Assistantia: lataa julkaisun liitteenä oleva
 `telia_prepaid_test.py` (pelkkä Python 3.10+, ei lisäkirjastoja) ja aja
